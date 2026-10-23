@@ -23,6 +23,7 @@ const ServiceName = ServiceTypeGate
 
 const (
 	MessageSend             = "send"
+	MessageSendBatch        = "send/batch" //批量推送：UID 逗号列表放 metadata，逐会话定位投递
 	MessageWrite            = "write"
 	MessageBroadcast        = "broadcast"
 	MessageChannelDelete    = "channel/delete"

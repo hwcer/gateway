@@ -20,6 +20,7 @@ var Service = server.Service(gwcfg.ServiceTypeGate)
 
 func init() {
 	Register(send)
+	Register(batch, "send", "%m")
 	Register(broadcast)
 }
 
@@ -134,6 +135,42 @@ func deliver(c *cosrpc.Context, sock *cosnet.Socket) any {
 	}
 	rid := mate.GetInt32(gwcfg.ServiceMetadataRequestId)
 	_ = sock.Send(flag, rid, path, body)
+	return nil
+}
+
+// batch 批量推送（send/batch）。UID 列表**逗号分隔**放 metadata（同 send 的 UID 键），
+// 逐个按会话定位投递——面向「目标散在多服」的调用方（跨服组队等）按 sid 定向网关后
+// 一跳带一批，省掉逐 uid 一次 RPC。定位规则同 send 的会话路径（批量是主动推送语义，
+// 不认 socketId、不回写会话信息）；离线静默丢=漏收无害。Response 钩子只过一次，
+// N 个连接复用同一份包体。
+func batch(c *cosrpc.Context) any {
+	uids := c.GetMetadata(gwcfg.ServiceMetadataUID)
+	path := c.GetMetadata(gwcfg.ServiceMessagePath)
+	if uids == "" || path == "" {
+		return nil
+	}
+	mate := values.Metadata(c.Metadata())
+	flag := message.Flag(mate.GetInt32(gwcfg.ServiceResponseFlag))
+	var err error
+	body := c.Bytes()
+	if h, ok := Setting.Handler.(Response); ok {
+		ctx := newSenderContext(nil, path, body, flag, mate)
+		if err = h.Response(ctx, "", ""); err != nil {
+			return err
+		}
+		flag = ctx.Flag()
+		body, _ = ctx.Buffer()
+	}
+	for uid := range strings.SplitSeq(uids, ",") {
+		if uid == "" {
+			continue
+		}
+		if p := players.Get(uid); p != nil {
+			if sock := players.Socket(p); sock != nil {
+				_ = sock.Send(flag, 0, path, body, false)
+			}
+		}
+	}
 	return nil
 }
 
