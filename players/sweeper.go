@@ -7,6 +7,7 @@ import (
 
 	"github.com/hwcer/cosgo/scc"
 	"github.com/hwcer/cosgo/session"
+	"github.com/hwcer/cosgo/times"
 	"github.com/hwcer/gateway/channel"
 	"github.com/hwcer/gateway/gwcfg"
 	"github.com/hwcer/logger"
@@ -65,7 +66,7 @@ func StartSweeper() {
 
 func sweep() {
 	grace := time.Duration(Sweeper.Grace) * time.Second
-	now := time.Now()
+	now := times.Now()
 	Range(func(p *session.Data) bool {
 		sock := Socket(p)
 		if sock != nil && sock.IsReady() {

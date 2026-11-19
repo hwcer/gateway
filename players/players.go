@@ -5,9 +5,9 @@ import (
 	"math/rand"
 	"strconv"
 	"sync"
-	"time"
 
 	"github.com/hwcer/cosgo/session"
+	"github.com/hwcer/cosgo/times"
 	"github.com/hwcer/cosgo/values"
 	"github.com/hwcer/gateway/channel"
 	"github.com/hwcer/gateway/gwcfg"
@@ -44,7 +44,7 @@ func Create(guid string, value values.Values) (token string, data *session.Data,
 	//据此识别"同一个客户端自己回来了"
 	vs := make(values.Values, len(value)+1)
 	maps.Copy(vs, value)
-	vs[instanceKey] = strconv.FormatInt(time.Now().UnixNano(), 36) + strconv.FormatInt(rand.Int63(), 36)
+	vs[instanceKey] = strconv.FormatInt(times.Now().UnixNano(), 36) + strconv.FormatInt(rand.Int63(), 36)
 	ss := session.NewWithValues(guid, vs)
 	data = ss.Data
 	if token, err = ss.New(data); err != nil {

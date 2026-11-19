@@ -13,6 +13,7 @@ import (
 
 	"github.com/hwcer/cosgo/registry"
 	"github.com/hwcer/cosgo/session"
+	"github.com/hwcer/cosgo/times"
 	"github.com/hwcer/cosgo/values"
 	"github.com/hwcer/cosrpc"
 	"github.com/hwcer/cosrpc/client"
@@ -230,9 +231,9 @@ func proxyRequest(c context.Context, servicePath, serviceMethod string, meta val
 	}
 
 	// 性能监控：记录高延时请求
-	startTime := time.Now()
+	startTime := times.Now()
 	defer func() {
-		if elapsed := time.Since(startTime); elapsed > ElapsedMillisecond {
+		if elapsed := times.Now().Sub(startTime); elapsed > ElapsedMillisecond {
 			logger.Alert("发现高延时请求,TIME:%v,PATH:%v,LEN:%d", elapsed, c.Path(), len(body))
 		}
 	}()

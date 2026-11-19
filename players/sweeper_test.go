@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/hwcer/cosgo/session"
+	"github.com/hwcer/cosgo/times"
 	"github.com/hwcer/cosgo/values"
 	"github.com/hwcer/cosnet"
 	"github.com/hwcer/cosnet/tcp"
@@ -34,7 +35,7 @@ func TestSweeperKeepsRecentOffline(t *testing.T) {
 	pa := newPlayer(t, "sw1")
 	selectUID(pa, "9501")
 	//无 socket 绑定 = 已断线
-	sweeperLastOffline.Store(pa, time.Now().Add(-time.Second)) //1s 前断线
+	sweeperLastOffline.Store(pa, times.Now().Add(-time.Second)) //1s 前断线
 
 	orig := Sweeper.Grace
 	Sweeper.Grace = 300
@@ -53,7 +54,7 @@ func TestSweeperReleasesExpiredOffline(t *testing.T) {
 	wireReleaseHook(t)
 	pa := newPlayer(t, "sw2")
 	selectUID(pa, "9502")
-	sweeperLastOffline.Store(pa, time.Now().Add(-6*time.Minute))
+	sweeperLastOffline.Store(pa, times.Now().Add(-6*time.Minute))
 
 	orig := Sweeper.Grace
 	Sweeper.Grace = 300
@@ -81,7 +82,7 @@ func TestSweeperIgnoresOnline(t *testing.T) {
 	selectUID(pa, "9503")
 	Replace(pa, sock) //绑定 socket = 在线
 
-	sweeperLastOffline.Store(pa, time.Now().Add(-time.Hour)) //伪造很早的断线记录
+	sweeperLastOffline.Store(pa, times.Now().Add(-time.Hour)) //伪造很早的断线记录
 
 	orig := Sweeper.Grace
 	Sweeper.Grace = 300

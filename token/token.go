@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
-	"time"
 
 	"github.com/hwcer/cosgo/values"
 	"github.com/hwcer/gateway/context"
@@ -12,6 +11,7 @@ import (
 	"github.com/hwcer/gateway/gwcfg"
 
 	"github.com/hwcer/cosgo/session"
+	"github.com/hwcer/cosgo/times"
 	"github.com/hwcer/cosgo/utils"
 )
 
@@ -88,7 +88,7 @@ func Verify(args Token) (r *Result, err error) {
 	if r.Openid == "" {
 		return nil, session.Errorf("access guid empty")
 	}
-	if r.Expire > 0 && r.Expire < time.Now().Unix() {
+	if r.Expire > 0 && r.Expire < times.Now().Unix() {
 		return nil, session.ErrorSessionExpired
 	}
 	if r.Appid != gwcfg.Options.Appid {

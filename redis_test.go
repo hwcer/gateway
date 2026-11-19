@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"os"
 	"testing"
-	"time"
 
 	"github.com/hwcer/cosgo/session"
+	"github.com/hwcer/cosgo/times"
 	"github.com/hwcer/cosgo/values"
 	"github.com/hwcer/gateway/gwcfg"
 	"github.com/hwcer/gateway/players"
@@ -21,7 +21,7 @@ func newRedisStorage(t *testing.T) *session.Redis {
 		//本地开发默认(docker redis,requirepass=123456);环境变量可覆盖
 		addr = "tcp://127.0.0.1:6379?password=123456"
 	}
-	r, err := session.NewRedis(addr, fmt.Sprintf("gw-it-%d", time.Now().UnixNano()))
+	r, err := session.NewRedis(addr, fmt.Sprintf("gw-it-%d", times.Now().UnixNano()))
 	if err != nil {
 		t.Skipf("redis unavailable:%v", err)
 	}
