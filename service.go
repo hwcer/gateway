@@ -12,6 +12,7 @@ import (
 	"github.com/hwcer/cosgo/session"
 	"github.com/hwcer/cosnet"
 	"github.com/hwcer/cosrpc"
+	"github.com/hwcer/cosrpc/selector"
 	"github.com/hwcer/cosrpc/server"
 	"github.com/hwcer/logger"
 )
@@ -210,8 +211,17 @@ func broadcast(c *cosrpc.Context) any {
 
 	// 只发**已选角**的会话:广播都是玩法/运营语义,未选角的连接(还停在登录/选角界面)
 	// 收到也没有意义——会话表(键=uid)就是"在线角色"集合,遍历它正合适。
+	//
+	// sid 过滤:共享网关一个进程服务多服,不带过滤的全服广播会跨服误投(A 服的运营
+	// 公告推给 B 服玩家)。调用方(yyds Context.Broadcast)在 metadata 带
+	// _rpc_srv_sid 时只发会话侧同 sid 的;不带时保持全量——跨服语义的调用方
+	//(战区广播)依赖这个默认。
+	sid := c.GetMetadata(selector.MetaDataServerId)
 	players.Range(func(p *session.Data) bool {
 		if _, ok := ignoreMap[p.GetString(gwcfg.ServiceMetadataUID)]; ok {
+			return true
+		}
+		if sid != "" && p.GetString(gwcfg.ServiceMetadataServerId) != sid {
 			return true
 		}
 		if sock := players.Socket(p); sock != nil {

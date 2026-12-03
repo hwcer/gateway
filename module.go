@@ -16,6 +16,7 @@ import (
 	"github.com/hwcer/cosgo/session"
 	"github.com/hwcer/cosnet"
 	"github.com/hwcer/coswss"
+	"github.com/hwcer/logger"
 	"github.com/soheilhy/cmux"
 )
 
@@ -29,11 +30,19 @@ func New() *Module {
 }
 
 type Module struct {
-	mux cmux.CMux
+	mux      cmux.CMux
+	disabled bool //地址未配置：本进程不启用网关（Init/Start/Close 全旁路）
 }
 
 func (this *Module) Id() string {
 	return gwcfg.ServiceTypeGate
+}
+
+// Disabled 网关是否被旁路（[gate].address 为空）。
+// 供业务层判断"本进程有没有对外网关"——如 server.exe 复用为纯游戏服进程时，
+// 不注册 gate 服务发现元数据、跳过网关侧回调逻辑。
+func (this *Module) Disabled() bool {
+	return this.disabled
 }
 
 func (this *Module) Init() (err error) {
@@ -41,7 +50,12 @@ func (this *Module) Init() (err error) {
 		return
 	}
 	if gwcfg.Options.Gate.Address == "" {
-		return errors.New("网关地址没有配置")
+		//不报错：地址为空 = 本进程不启用网关（多区共享网关部署下 game 机的
+		//server.exe 不再监听客户端）。路由随包 init 注册、摘不掉，宣告抑制
+		//（Metadata.Del）由业务层在模块 Init 里做——框架不知道业务注册时机。
+		this.disabled = true
+		logger.Trace("网关未启用：[gate].address 为空")
+		return nil
 	}
 	session.Heartbeat.Start()
 	//session
@@ -86,6 +100,9 @@ func (this *Module) Init() (err error) {
 }
 
 func (this *Module) Start() (err error) {
+	if this.disabled {
+		return nil
+	}
 	if err = redis.Start(); err != nil {
 		return
 	}
