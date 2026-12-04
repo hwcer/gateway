@@ -61,8 +61,10 @@ func (this *Module) Init() (err error) {
 	//路由（cosnet + HTTP 两层），而这个 map 由 redis.Start() 装填（[service] 配置解码）。
 	//cosgo 的时序是全部模块先 Init、再统一 Start——放在 Start() 里就晚了：独立网关进程
 	//（gate 独立编译形态）没有别的模块先填它，oauth/心跳（静态注册）照常、**其余业务消息
-	//在派发层静默丢弃**（2026-12-04 正式服 rc.9「2200 无回包」的根因）。
-	//redis.Start 幂等（CAS），与 yyds/gomcp 模块 Init 里的调用重复无害；Start() 里原有的
+	//在派发层被静默丢弃**——不回确认包也不报错，表现为客户端登录后业务请求全部无响应。
+	//嵌入网关的合体进程里通常有别的模块 Init 先跑过 options.Initialize 填了表，
+	//该缺陷只在独立网关形态暴露。
+	//redis.Start 幂等（CAS），与其它模块 Init 里的调用重复无害；Start() 里原有的
 	//调用保留作兜底。
 	if err = redis.Start(); err != nil {
 		return
