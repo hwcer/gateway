@@ -57,6 +57,16 @@ func (this *Module) Init() (err error) {
 		logger.Trace("网关未启用：[gate].address 为空")
 		return nil
 	}
+	//🔴 必须先于 TCP.init/HTTP.init：两者按 cosrpc.Service 注册 /<service>/* 代理派发
+	//路由（cosnet + HTTP 两层），而这个 map 由 redis.Start() 装填（[service] 配置解码）。
+	//cosgo 的时序是全部模块先 Init、再统一 Start——放在 Start() 里就晚了：独立网关进程
+	//（gate 独立编译形态）没有别的模块先填它，oauth/心跳（静态注册）照常、**其余业务消息
+	//在派发层静默丢弃**（2026-12-04 正式服 rc.9「2200 无回包」的根因）。
+	//redis.Start 幂等（CAS），与 yyds/gomcp 模块 Init 里的调用重复无害；Start() 里原有的
+	//调用保留作兜底。
+	if err = redis.Start(); err != nil {
+		return
+	}
 	session.Heartbeat.Start()
 	//session
 	if gwcfg.Options.Gate.Redis != "" {
